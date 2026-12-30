@@ -11,6 +11,8 @@ import { claudeCodeArgs, DEFAULT_APP_SETTINGS, listModels, makeChat, PROVIDERS, 
 const dir = mkdtempSync(join(tmpdir(), 'fake-claude-'));
 const log = join(dir, 'calls.jsonl');
 const fake = join(dir, 'claude');
+// The fake CLI below is a POSIX shebang script; Windows cannot execute it directly.
+const skipOnWindows = process.platform === 'win32' ? 'fake claude CLI is a POSIX shebang script' : false;
 
 // Answers by FAKE_CLAUDE_MODE; logs argv, stdin, cwd and whether an API key leaked through.
 writeFileSync(
@@ -56,7 +58,7 @@ after(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-test('claude-code: no tools, MCP, skills, hooks or settings; the idea text goes in on stdin', async () => {
+test('claude-code: no tools, MCP, skills, hooks or settings; the idea text goes in on stdin', { skip: skipOnWindows }, async () => {
   reset('structured');
   const r = await chat(req);
   assert.deepEqual(r.value, { title: 'Kölens hälsa' });
@@ -80,12 +82,12 @@ test('claude-code: no tools, MCP, skills, hooks or settings; the idea text goes 
   assert.deepEqual(claudeCodeArgs('sonnet', req), c.args);
 });
 
-test('claude-code: falls back to JSON in the text answer', async () => {
+test('claude-code: falls back to JSON in the text answer', { skip: skipOnWindows }, async () => {
   reset('text');
   assert.deepEqual((await chat(req)).value, { title: 'Roder' });
 });
 
-test('claude-code: sign-in and usage limits fail at once, other errors are retried once', async () => {
+test('claude-code: sign-in and usage limits fail at once, other errors are retried once', { skip: skipOnWindows }, async () => {
   reset('logged_out');
   await assert.rejects(chat(req), (e: any) => e instanceof ProviderError && e.code === 'no_key' && /\/login/.test(e.message));
   assert.equal(calls().length, 1, 'no retry when signed out');
@@ -109,7 +111,7 @@ test('claude-code: a missing CLI, and a search request, are explained', async ()
   await assert.rejects(chat({ ...req, plugins: [{ id: 'web' }] }), (e: any) => e.code === 'no_search');
 });
 
-test('claude-code: the Settings test checks the sign-in; the dollar limits count it', async () => {
+test('claude-code: the Settings test checks the sign-in; the dollar limits count it', { skip: skipOnWindows }, async () => {
   reset('structured');
   assert.deepEqual(await listModels(DEFAULT_APP_SETTINGS, 'claude-code'), ['sonnet', 'opus', 'haiku']);
   assert.deepEqual(calls()[0].args, ['auth', 'status']);
